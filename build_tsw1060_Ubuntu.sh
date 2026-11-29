@@ -1,11 +1,11 @@
 #!/bin/bash
 # =============================================================================
 # build_tsw_mainline.sh - microSD image for the Crestron TSW-1060 (Amlogic S812):
-# Debian 12 (armhf) with a current Linux 6.12 LTS kernel, no Android.
+# Debian 12 (armhf) with a current Linux 7.3 kernel, no Android.
 # The panel's eMMC is not touched: Crestron U-Boot on eMMC loads the kernel and DTB from the card's FAT partition.
 #
 # What it does (everything from scratch):
-#   1. kernel: v6.12.114 sources + TSW-1060 board description + sound patch (hrtimer for the FIFO),
+#   1. kernel: v7.3.6 sources + TSW-1060 board description + sound patch (hrtimer for the FIFO),
 #      configuration kernel/config-tsw1060 -> uImage, DTBs (DSP and bypass), modules;
 #   2. Debian 12 root filesystem (systemd, OpenSSH, DHCP on eth0, ntpdate);
 #   3. sound: system-wide PulseAudio (the device never suspends, so the I2S clock never stops),
@@ -19,7 +19,7 @@
 #   sudo ./build_tsw_mainline.sh <original Crestron SD image> [output image]
 # Options (environment variables):
 #   DTB_DEFAULT=bypass boot the DTB without the DSP mode by default (tfa989x driver)
-#   KERNEL_DIR=path    a ready, clean 6.12.114 source tree instead of downloading it
+#   KERNEL_DIR=path    a ready, clean 7.3.6 source tree instead of downloading it
 #   KERNEL_ONLY=1      build only the kernel, DTBs and modules (no image)
 #   LOG_FILE=file      build log (default: $WORK/build.log)
 #   SND_VOLUME=60%     volume at start (/etc/default/tsw-sound)
@@ -68,9 +68,9 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && command -v getent >/de
 fi
 WORK="${WORK:-$BUILD_HOME/tsw-mainline-build}"
 mkdir -p "$WORK"
-KVER="${KVER:-6.12.114}"
+KVER="${KVER:-7.3.6}"
 KERNEL_DIR="${KERNEL_DIR:-}"
-KERNEL_URL="${KERNEL_URL:-https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$KVER.tar.xz}"
+KERNEL_URL="${KERNEL_URL:-https://cdn.kernel.org/pub/linux/kernel/v${KVER%%.*}.x/linux-$KVER.tar.xz}"
 KERNEL_ONLY="${KERNEL_ONLY:-0}"
 JOBS="${JOBS:-$(nproc)}"
 SUITE="${SUITE:-bookworm}"
@@ -159,7 +159,7 @@ P2_START=163840                     # root filesystem up to the end of the image
 IMG_MIB="${IMG_MIB:-3600}"          # fits any "4 GB" card
 
 KADDR=0x12000000; DADDR=0x11800000
-INITARGS="root=/dev/mmcblk0p2 rootwait rw rootfstype=ext4 console=tty0 console=ttyAML0,115200n8 earlycon clk_ignore_unused pd_ignore_unused fbcon=nodefer net.ifnames=0"
+INITARGS="root=/dev/mmcblk0p2 rootwait rw rootfstype=ext4 console=ttyAML0,115200n8 earlycon quiet logo.nologo clk_ignore_unused pd_ignore_unused net.ifnames=0"
 BOOT_MAINLINE="mmcinfo;fatload mmc 0 $KADDR UIMAGE.TSW;fatload mmc 0 $DADDR TSW1060.DTB;bootm $KADDR - $DADDR"
 
 PACKAGES="systemd,systemd-sysv,dbus,ifupdown,isc-dhcp-client,\
@@ -495,6 +495,7 @@ systemctl set-default multi-user.target
 systemctl --global disable pulseaudio.service pulseaudio.socket 2>/dev/null || true
 systemctl enable serial-getty@ttyAML0.service tsw-firstboot.service tsw-bootok.service tsw-mac.service
 systemctl enable tsw-jtag-off.service tsw-sound.service tsw-backlight.service tsw-buttons.service
+systemctl mask getty@tty1.service
 rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 apt-get clean
 EOF
@@ -625,7 +626,7 @@ cat <<EOF
   Build log:      $LOG_FILE
   Kernel/DTB/modules separately: $ART  (to update without rebuilding the image)
   Original U-Boot environment: ${OUT_IMG%.img}_env_original.bin
-  Login: $USER_NAME / $PASSWORD  (root / $PASSWORD): SSH (eth0, DHCP), screen (tty1), UART ttyAML0 115200
+  Login: $USER_NAME / $PASSWORD  (root / $PASSWORD): SSH (eth0, DHCP), UART ttyAML0 115200
   MAC: random, created on the first boot; to set your own: MAC=... in /etc/default/tsw-mac, then reboot
 
   Default DTB: $DTB_DEFAULT (TSW1060.DTB); the spare one is $ALT in FAT.

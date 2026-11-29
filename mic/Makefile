@@ -5,7 +5,7 @@
 obj-m := snd-tsw-audin.o
 
 WORK ?= $(CURDIR)/../tsw-mainline-build
-KVER ?= 6.12.114
+KVER ?= 7.3.6
 KSRC ?= $(WORK)/linux-$(KVER)
 KOUT ?= $(WORK)/kernel-out
 CROSS ?= arm-linux-gnueabihf-

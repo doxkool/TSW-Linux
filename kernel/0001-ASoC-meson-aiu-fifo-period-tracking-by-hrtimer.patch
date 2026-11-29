@@ -1,5 +1,3 @@
-diff --git a/sound/soc/meson/aiu-fifo.c b/sound/soc/meson/aiu-fifo.c
-index b222bde1f..0ae446a8e 100644
 --- a/sound/soc/meson/aiu-fifo.c
 +++ b/sound/soc/meson/aiu-fifo.c
 @@ -6,6 +6,7 @@
@@ -10,7 +8,7 @@ index b222bde1f..0ae446a8e 100644
  #include <sound/pcm_params.h>
  #include <sound/soc.h>
  #include <sound/soc-dai.h>
-@@ -55,6 +56,77 @@ static void aiu_fifo_enable(struct snd_soc_dai *dai, bool enable)
+@@ -55,6 +56,76 @@
  				      en_mask, enable ? en_mask : 0);
  }
  
@@ -71,8 +69,7 @@ index b222bde1f..0ae446a8e 100644
 +	struct aiu_fifo *fifo = snd_soc_dai_dma_data_get_playback(dai);
 +
 +	atomic_set(&fifo->running, 0);
-+	if (!hrtimer_callback_running(&fifo->timer))
-+		hrtimer_try_to_cancel(&fifo->timer);
++	hrtimer_cancel(&fifo->timer);
 +}
 +
 +int aiu_fifo_sync_stop(struct snd_soc_component *component,
@@ -88,7 +85,7 @@ index b222bde1f..0ae446a8e 100644
  int aiu_fifo_trigger(struct snd_pcm_substream *substream, int cmd,
  		     struct snd_soc_dai *dai)
  {
-@@ -63,10 +135,12 @@ int aiu_fifo_trigger(struct snd_pcm_substream *substream, int cmd,
+@@ -63,10 +134,12 @@
  	case SNDRV_PCM_TRIGGER_RESUME:
  	case SNDRV_PCM_TRIGGER_PAUSE_RELEASE:
  		aiu_fifo_enable(dai, true);
@@ -101,7 +98,7 @@ index b222bde1f..0ae446a8e 100644
  		aiu_fifo_enable(dai, false);
  		break;
  	default:
-@@ -122,10 +196,7 @@ int aiu_fifo_hw_params(struct snd_pcm_substream *substream,
+@@ -122,10 +195,7 @@
  
  static irqreturn_t aiu_fifo_isr(int irq, void *dev_id)
  {
@@ -113,7 +110,7 @@ index b222bde1f..0ae446a8e 100644
  	return IRQ_HANDLED;
  }
  
-@@ -153,6 +224,18 @@ int aiu_fifo_startup(struct snd_pcm_substream *substream,
+@@ -153,6 +223,18 @@
  	if (ret)
  		return ret;
  
@@ -132,7 +129,7 @@ index b222bde1f..0ae446a8e 100644
  	ret = clk_prepare_enable(fifo->pclk);
  	if (ret)
  		return ret;
-@@ -170,6 +253,7 @@ void aiu_fifo_shutdown(struct snd_pcm_substream *substream,
+@@ -170,6 +252,7 @@
  {
  	struct aiu_fifo *fifo = snd_soc_dai_dma_data_get_playback(dai);
  
@@ -140,18 +137,17 @@ index b222bde1f..0ae446a8e 100644
  	free_irq(fifo->irq, substream);
  	clk_disable_unprepare(fifo->pclk);
  }
-@@ -200,6 +284,10 @@ int aiu_fifo_dai_probe(struct snd_soc_dai *dai)
+@@ -200,6 +283,9 @@
  	if (!fifo)
  		return -ENOMEM;
  
-+	hrtimer_init(&fifo->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL_SOFT);
-+	fifo->timer.function = aiu_fifo_timer_cb;
++	hrtimer_setup(&fifo->timer, aiu_fifo_timer_cb, CLOCK_MONOTONIC, HRTIMER_MODE_REL_SOFT);
 +	atomic_set(&fifo->running, 0);
 +
  	snd_soc_dai_dma_data_set_playback(dai, fifo);
  
  	return 0;
-@@ -209,6 +297,7 @@ int aiu_fifo_dai_remove(struct snd_soc_dai *dai)
+@@ -209,6 +295,7 @@
  {
  	struct aiu_fifo *fifo = snd_soc_dai_dma_data_get_playback(dai);
  
@@ -159,8 +155,6 @@ index b222bde1f..0ae446a8e 100644
  	kfree(fifo);
  
  	return 0;
-diff --git a/sound/soc/meson/aiu-fifo.h b/sound/soc/meson/aiu-fifo.h
-index b02cfcc4d..0e801f05a 100644
 --- a/sound/soc/meson/aiu-fifo.h
 +++ b/sound/soc/meson/aiu-fifo.h
 @@ -7,6 +7,9 @@
@@ -173,7 +167,7 @@ index b02cfcc4d..0e801f05a 100644
  struct snd_pcm_hardware;
  struct snd_soc_component_driver;
  struct snd_soc_dai_driver;
-@@ -23,6 +26,19 @@ struct aiu_fifo {
+@@ -23,6 +26,19 @@
  	unsigned int fifo_block;
  	struct clk *pclk;
  	int irq;
@@ -193,7 +187,7 @@ index b02cfcc4d..0e801f05a 100644
  };
  
  int aiu_fifo_dai_probe(struct snd_soc_dai *dai);
-@@ -31,6 +47,8 @@ int aiu_fifo_dai_remove(struct snd_soc_dai *dai);
+@@ -31,6 +47,8 @@
  snd_pcm_uframes_t aiu_fifo_pointer(struct snd_soc_component *component,
  				   struct snd_pcm_substream *substream);
  
@@ -202,11 +196,9 @@ index b02cfcc4d..0e801f05a 100644
  int aiu_fifo_trigger(struct snd_pcm_substream *substream, int cmd,
  		     struct snd_soc_dai *dai);
  int aiu_fifo_prepare(struct snd_pcm_substream *substream,
-diff --git a/sound/soc/meson/aiu.c b/sound/soc/meson/aiu.c
-index f2890111c..96f0058dc 100644
 --- a/sound/soc/meson/aiu.c
 +++ b/sound/soc/meson/aiu.c
-@@ -101,6 +101,7 @@ static const struct snd_soc_component_driver aiu_cpu_component = {
+@@ -110,6 +110,7 @@
  	.num_dapm_routes	= ARRAY_SIZE(aiu_cpu_dapm_routes),
  	.of_xlate_dai_name	= aiu_cpu_of_xlate_dai_name,
  	.pointer		= aiu_fifo_pointer,

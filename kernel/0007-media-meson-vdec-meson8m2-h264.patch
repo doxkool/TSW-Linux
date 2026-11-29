@@ -36,8 +36,9 @@ Firmware: meson/vdec/meson8_h264.bin, built by vdec/make-meson8-h264-fw.py
 from the vendor 3.10 headers.
 
 diff -urN a/drivers/soc/amlogic/meson-canvas.c b/drivers/soc/amlogic/meson-canvas.c
---- a/drivers/soc/amlogic/meson-canvas.c	2026-11-08 19:30:17.319771200 +0200
-+++ b/drivers/soc/amlogic/meson-canvas.c	2026-11-08 19:30:24.738357800 +0200
+
+--- a/drivers/soc/amlogic/meson-canvas.c
++++ b/drivers/soc/amlogic/meson-canvas.c
 @@ -28,6 +28,15 @@
  	#define CANVAS_BLKMODE_BIT	24
  	#define CANVAS_ENDIAN_BIT	26
@@ -54,7 +55,7 @@ diff -urN a/drivers/soc/amlogic/meson-canvas.c b/drivers/soc/amlogic/meson-canva
  	#define CANVAS_LUT_WR_EN	BIT(9)
  	#define CANVAS_LUT_RD_EN	BIT(8)
  
-@@ -89,7 +98,7 @@
+@@ -86,7 +95,7 @@
  {
  	unsigned long flags;
  
@@ -63,18 +64,16 @@ diff -urN a/drivers/soc/amlogic/meson-canvas.c b/drivers/soc/amlogic/meson-canva
  		dev_err(canvas->dev,
  			"Endianness is not supported on this SoC\n");
  		return -EINVAL;
-diff -urN a/drivers/staging/media/meson/vdec/Kconfig b/drivers/staging/media/meson/vdec/Kconfig
---- a/drivers/staging/media/meson/vdec/Kconfig	2026-11-08 19:26:03.761547300 +0200
-+++ b/drivers/staging/media/meson/vdec/Kconfig	2026-11-08 19:26:34.480075200 +0200
+--- a/drivers/staging/media/meson/vdec/Kconfig
++++ b/drivers/staging/media/meson/vdec/Kconfig
 @@ -9,3 +9,5 @@
  	select MESON_CANVAS
  	help
  	Support for the video decoder found in gxbb/gxl/gxm chips.
 +	On Meson8m2 (S812) only H.264 is supported, with the Meson8
 +	microcode in meson/vdec/meson8_h264.bin.
-diff -urN a/drivers/staging/media/meson/vdec/codec_h264.c b/drivers/staging/media/meson/vdec/codec_h264.c
---- a/drivers/staging/media/meson/vdec/codec_h264.c	2026-11-08 19:26:03.782081700 +0200
-+++ b/drivers/staging/media/meson/vdec/codec_h264.c	2026-11-08 19:36:25.625609900 +0200
+--- a/drivers/staging/media/meson/vdec/codec_h264.c
++++ b/drivers/staging/media/meson/vdec/codec_h264.c
 @@ -163,6 +163,55 @@
  		amvdec_write_dos(core, AV_SCRATCH_8, buf_idx + 1);
  }
@@ -180,9 +179,8 @@ diff -urN a/drivers/staging/media/meson/vdec/codec_h264.c b/drivers/staging/medi
  		amvdec_write_dos(core, AV_SCRATCH_J, 0);
  
  	return IRQ_HANDLED;
-diff -urN a/drivers/staging/media/meson/vdec/vdec.c b/drivers/staging/media/meson/vdec/vdec.c
---- a/drivers/staging/media/meson/vdec/vdec.c	2026-11-08 19:26:03.774084500 +0200
-+++ b/drivers/staging/media/meson/vdec/vdec.c	2026-11-09 02:42:56.657209700 +0200
+--- a/drivers/staging/media/meson/vdec/vdec.c
++++ b/drivers/staging/media/meson/vdec/vdec.c
 @@ -250,6 +250,16 @@
  		}
  
@@ -274,7 +272,7 @@ diff -urN a/drivers/staging/media/meson/vdec/vdec.c b/drivers/staging/media/meso
  bufs_done:
  	while ((buf = v4l2_m2m_src_buf_remove(sess->m2m_ctx)))
  		v4l2_m2m_buf_done(buf, VB2_BUF_STATE_QUEUED);
-@@ -990,6 +1027,8 @@
+@@ -979,6 +1016,8 @@
  	  .data = &vdec_platform_g12a },
  	{ .compatible = "amlogic,sm1-vdec",
  	  .data = &vdec_platform_sm1 },
@@ -283,9 +281,8 @@ diff -urN a/drivers/staging/media/meson/vdec/vdec.c b/drivers/staging/media/meso
  	{}
  };
  MODULE_DEVICE_TABLE(of, vdec_dt_match);
-diff -urN a/drivers/staging/media/meson/vdec/vdec.h b/drivers/staging/media/meson/vdec/vdec.h
---- a/drivers/staging/media/meson/vdec/vdec.h	2026-11-08 19:26:03.775081900 +0200
-+++ b/drivers/staging/media/meson/vdec/vdec.h	2026-11-09 00:43:38.332446000 +0200
+--- a/drivers/staging/media/meson/vdec/vdec.h
++++ b/drivers/staging/media/meson/vdec/vdec.h
 @@ -209,6 +209,8 @@
   * @keyframe_found: flag set once a keyframe has been parsed
   * @num_dst_bufs: number of destination buffers
@@ -304,9 +301,8 @@ diff -urN a/drivers/staging/media/meson/vdec/vdec.h b/drivers/staging/media/meso
  
  	u8 canvas_alloc[MAX_CANVAS];
  	u32 canvas_num;
-diff -urN a/drivers/staging/media/meson/vdec/vdec_1.c b/drivers/staging/media/meson/vdec/vdec_1.c
---- a/drivers/staging/media/meson/vdec/vdec_1.c	2026-11-08 19:26:03.771088800 +0200
-+++ b/drivers/staging/media/meson/vdec/vdec_1.c	2026-11-08 19:28:05.340458800 +0200
+--- a/drivers/staging/media/meson/vdec/vdec_1.c
++++ b/drivers/staging/media/meson/vdec/vdec_1.c
 @@ -9,6 +9,7 @@
  
  #include <linux/firmware.h>
@@ -487,9 +483,8 @@ diff -urN a/drivers/staging/media/meson/vdec/vdec_1.c b/drivers/staging/media/me
  	/* Enable firmware processor */
  	amvdec_write_dos(core, MPSR, 1);
  	/* Let the firmware settle */
-diff -urN a/drivers/staging/media/meson/vdec/vdec_helpers.c b/drivers/staging/media/meson/vdec/vdec_helpers.c
---- a/drivers/staging/media/meson/vdec/vdec_helpers.c	2026-11-08 19:26:03.772080600 +0200
-+++ b/drivers/staging/media/meson/vdec/vdec_helpers.c	2026-11-08 19:30:10.914046600 +0200
+--- a/drivers/staging/media/meson/vdec/vdec_helpers.c
++++ b/drivers/staging/media/meson/vdec/vdec_helpers.c
 @@ -14,6 +14,27 @@
  #define NUM_CANVAS_NV12 2
  #define NUM_CANVAS_YUV420 3
@@ -570,9 +565,8 @@ diff -urN a/drivers/staging/media/meson/vdec/vdec_helpers.c b/drivers/staging/me
  
  	amvdec_write_dos(core, reg,
  			 ((canvas_id[1]) << 16) |
-diff -urN a/drivers/staging/media/meson/vdec/vdec_platform.c b/drivers/staging/media/meson/vdec/vdec_platform.c
---- a/drivers/staging/media/meson/vdec/vdec_platform.c	2026-11-08 19:26:03.766066700 +0200
-+++ b/drivers/staging/media/meson/vdec/vdec_platform.c	2026-11-08 19:26:24.299662200 +0200
+--- a/drivers/staging/media/meson/vdec/vdec_platform.c
++++ b/drivers/staging/media/meson/vdec/vdec_platform.c
 @@ -289,6 +289,32 @@
  	},
  };
@@ -612,9 +606,8 @@ diff -urN a/drivers/staging/media/meson/vdec/vdec_platform.c b/drivers/staging/m
  MODULE_FIRMWARE("meson/vdec/gxm_h264.bin");
 +MODULE_FIRMWARE("meson/vdec/meson8_h264.bin");
  MODULE_FIRMWARE("meson/vdec/sm1_vp9_mmu.bin");
-diff -urN a/drivers/staging/media/meson/vdec/vdec_platform.h b/drivers/staging/media/meson/vdec/vdec_platform.h
---- a/drivers/staging/media/meson/vdec/vdec_platform.h	2026-11-08 19:26:03.770086100 +0200
-+++ b/drivers/staging/media/meson/vdec/vdec_platform.h	2026-11-08 19:26:29.205297300 +0200
+--- a/drivers/staging/media/meson/vdec/vdec_platform.h
++++ b/drivers/staging/media/meson/vdec/vdec_platform.h
 @@ -18,6 +18,7 @@
  	VDEC_REVISION_GXM,
  	VDEC_REVISION_G12A,

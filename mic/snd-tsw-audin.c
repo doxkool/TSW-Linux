@@ -393,8 +393,7 @@ static int tsw_audin_probe(struct platform_device *pdev)
 	a->hw_area = dmam_alloc_coherent(dev, HW_BYTES, &a->hw_addr, GFP_KERNEL);
 	if (!a->hw_area)
 		return -ENOMEM;
-	hrtimer_init(&a->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL_SOFT);
-	a->timer.function = tsw_audin_timer;
+	hrtimer_setup(&a->timer, tsw_audin_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL_SOFT);
 
 	ret = tsw_audin_clk_on(a);
 	if (ret) {

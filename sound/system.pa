@@ -1,5 +1,5 @@
 #!/usr/bin/pulseaudio -nF
-# TSW-1060 (mainline 6.12): system-wide PulseAudio.
+# TSW-1060 (mainline 7.3): system-wide PulseAudio.
 # The device never suspends on idle (no module-suspend-on-idle): the I2S clock always
 # runs, otherwise the TFA9890 DSP loses the Jabil profile (sound becomes "flat").
 # Hardware: AIU I2S -> ZL38051 -> 2x TFA9890, 48 kHz / 16 bit only.

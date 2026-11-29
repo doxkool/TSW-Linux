@@ -1,5 +1,5 @@
 #!/bin/sh
-# TSW-1060 sound setup (mainline 6.12, DTB TSW1060-TFADSP). Run as root from this folder: sh install.sh
+# TSW-1060 sound setup (mainline 7.3, DTB TSW1060-TFADSP). Run as root from this folder: sh install.sh
 set -e
 cd "$(dirname "$0")"
 apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils libasound2-plugins alsa-utils

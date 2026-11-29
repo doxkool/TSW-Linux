@@ -1,28 +1,22 @@
 Subject: media: amlogic: add the Meson8 MIPI CSI-2 receiver driver
 
-From tsx-mainline/linux (6.18), adapted to 6.12: v4l2_get_link_freq() takes a
-control handler, and vb2 needs wait_prepare/wait_finish to drop the queue lock.
+From tsx-mainline/linux (6.18), adapted to 7.x: v4l2_get_link_freq() takes a
+media pad, and vb2_ops no longer has wait_prepare/wait_finish callbacks.
 
-diff --git a/drivers/media/platform/amlogic/Kconfig b/drivers/media/platform/amlogic/Kconfig
-index 5014957..ea7b517 100644
 --- a/drivers/media/platform/amlogic/Kconfig
 +++ b/drivers/media/platform/amlogic/Kconfig
-@@ -3,3 +3,4 @@
- comment "Amlogic media platform drivers"
+@@ -4,3 +4,4 @@
  
+ source "drivers/media/platform/amlogic/c3/Kconfig"
  source "drivers/media/platform/amlogic/meson-ge2d/Kconfig"
 +source "drivers/media/platform/amlogic/meson8-csi2/Kconfig"
-diff --git a/drivers/media/platform/amlogic/Makefile b/drivers/media/platform/amlogic/Makefile
-index d3cdb8f..d549d1d 100644
 --- a/drivers/media/platform/amlogic/Makefile
 +++ b/drivers/media/platform/amlogic/Makefile
-@@ -1,2 +1,3 @@
- # SPDX-License-Identifier: GPL-2.0-only
+@@ -2,3 +2,4 @@
+ 
+ obj-y += c3/
  obj-y += meson-ge2d/
 +obj-y += meson8-csi2/
-diff --git a/drivers/media/platform/amlogic/meson8-csi2/Kconfig b/drivers/media/platform/amlogic/meson8-csi2/Kconfig
-new file mode 100644
-index 0000000..afe2edd
 --- /dev/null
 +++ b/drivers/media/platform/amlogic/meson8-csi2/Kconfig
 @@ -0,0 +1,20 @@
@@ -46,21 +40,15 @@ index 0000000..afe2edd
 +
 +	  To compile this driver as a module, choose M here. The module is
 +	  called meson8-csi2.
-diff --git a/drivers/media/platform/amlogic/meson8-csi2/Makefile b/drivers/media/platform/amlogic/meson8-csi2/Makefile
-new file mode 100644
-index 0000000..0d08779
 --- /dev/null
 +++ b/drivers/media/platform/amlogic/meson8-csi2/Makefile
 @@ -0,0 +1,3 @@
 +# SPDX-License-Identifier: GPL-2.0-only
 +
 +obj-$(CONFIG_VIDEO_MESON8_CSI2) += meson8-csi2.o
-diff --git a/drivers/media/platform/amlogic/meson8-csi2/meson8-csi2.c b/drivers/media/platform/amlogic/meson8-csi2/meson8-csi2.c
-new file mode 100644
-index 0000000..0ed3c6f
 --- /dev/null
 +++ b/drivers/media/platform/amlogic/meson8-csi2/meson8-csi2.c
-@@ -0,0 +1,1198 @@
+@@ -0,0 +1,1196 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +/*
 + * Amlogic Meson8 MIPI CSI-2 receiver and capture driver
@@ -529,7 +517,7 @@ index 0000000..0ed3c6f
 +	}
 +	src_sd = media_entity_to_v4l2_subdev(csi->src_pad->entity);
 +
-+	link_freq = v4l2_get_link_freq(src_sd->ctrl_handler, 0, 0);
++	link_freq = v4l2_get_link_freq(csi->src_pad, 0, 0);
 +	if (link_freq <= 0) {
 +		dev_err(csi->dev, "no link frequency from %s: %lld\n",
 +			src_sd->name, link_freq);
@@ -963,8 +951,6 @@ index 0000000..0ed3c6f
 +	.buf_queue		= meson8_csi2_buf_queue,
 +	.start_streaming	= meson8_csi2_start_streaming,
 +	.stop_streaming		= meson8_csi2_stop_streaming,
-+	.wait_prepare		= vb2_ops_wait_prepare,
-+	.wait_finish		= vb2_ops_wait_finish,
 +};
 +
 +static int meson8_csi2_register_video(struct meson8_csi2 *csi)

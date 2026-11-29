@@ -2,11 +2,9 @@ Subject: pinctrl: meson8: add the GEN_CLK output on GPIOH_9
 
 From tsx-mainline/linux.
 
-diff --git a/drivers/pinctrl/meson/pinctrl-meson8.c b/drivers/pinctrl/meson/pinctrl-meson8.c
-index 3da7f37..414a2f4 100644
 --- a/drivers/pinctrl/meson/pinctrl-meson8.c
 +++ b/drivers/pinctrl/meson/pinctrl-meson8.c
-@@ -285,6 +285,8 @@ static const unsigned int spi_sclk_0_pins[]	= { GPIOH_6 };
+@@ -285,6 +285,8 @@
  static const unsigned int i2c_sda_d1_pins[]	= { GPIOH_7 };
  static const unsigned int i2c_sck_d1_pins[]	= { GPIOH_8 };
  
@@ -15,7 +13,7 @@ index 3da7f37..414a2f4 100644
  /* bank Z */
  static const unsigned int spi_ss0_1_pins[]	= { GPIOZ_9 };
  static const unsigned int spi_ss1_1_pins[]	= { GPIOZ_10 };
-@@ -655,6 +657,9 @@ static const struct meson_pmx_group meson8_cbus_groups[] = {
+@@ -655,6 +657,9 @@
  	GROUP(i2c_sda_d1,	4,	3),
  	GROUP(i2c_sck_d1,	4,	2),
  
@@ -25,7 +23,7 @@ index 3da7f37..414a2f4 100644
  	/* bank Z */
  	GROUP(spi_ss0_1,	8,	16),
  	GROUP(spi_ss1_1,	8,	12),
-@@ -870,6 +875,10 @@ static const char * const xtal_groups[] = {
+@@ -870,6 +875,10 @@
  	"xtal_32k_out", "xtal_24m_out"
  };
  
@@ -36,7 +34,7 @@ index 3da7f37..414a2f4 100644
  static const char * const uart_c_groups[] = {
  	"uart_tx_c", "uart_rx_c", "uart_cts_c", "uart_rts_c"
  };
-@@ -1025,6 +1034,7 @@ static const struct meson_pmx_func meson8_cbus_functions[] = {
+@@ -1025,6 +1034,7 @@
  	FUNCTION(iso7816),
  	FUNCTION(i2c_d),
  	FUNCTION(xtal),

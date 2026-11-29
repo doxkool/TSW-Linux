@@ -4,19 +4,17 @@ Vendor AWB, color matrix and lens correction values; without them the picture
 has a magenta cast. From tsx-mainline/linux, matched on crestron,tsw-1060 and
 crestron,tsw-760 here.
 
-diff --git a/drivers/media/i2c/ov5640.c b/drivers/media/i2c/ov5640.c
-index 8566bc2..3fba6ae 100644
 --- a/drivers/media/i2c/ov5640.c
 +++ b/drivers/media/i2c/ov5640.c
-@@ -15,6 +15,7 @@
+@@ -14,6 +14,7 @@
+ #include <linux/i2c.h>
  #include <linux/init.h>
- #include <linux/mod_devicetable.h>
  #include <linux/module.h>
 +#include <linux/of.h>
  #include <linux/pm_runtime.h>
  #include <linux/regulator/consumer.h>
  #include <linux/slab.h>
-@@ -433,6 +434,13 @@ struct ov5640_ctrls {
+@@ -432,6 +433,13 @@
  	struct v4l2_ctrl *vflip;
  };
  
@@ -30,7 +28,7 @@ index 8566bc2..3fba6ae 100644
  struct ov5640_dev {
  	struct i2c_client *i2c_client;
  	struct v4l2_subdev sd;
-@@ -463,6 +471,8 @@ struct ov5640_dev {
+@@ -462,6 +470,8 @@
  	u32 prev_sysclk, prev_hts;
  	u32 ae_low, ae_high, ae_target;
  
@@ -39,7 +37,7 @@ index 8566bc2..3fba6ae 100644
  	bool pending_mode_change;
  	bool streaming;
  };
-@@ -621,6 +631,69 @@ static const struct reg_value ov5640_init_setting[] = {
+@@ -620,6 +630,69 @@
  	{0x3a1f, 0x14, 0, 0}, {0x3008, 0x02, 0, 0}, {0x3c00, 0x04, 0, 300},
  };
  
@@ -109,7 +107,7 @@ index 8566bc2..3fba6ae 100644
  static const struct reg_value ov5640_setting_low_res[] = {
  	{0x3c07, 0x08, 0, 0},
  	{0x3c09, 0x1c, 0, 0}, {0x3c0a, 0x9c, 0, 0}, {0x3c0b, 0x40, 0, 0},
-@@ -2416,6 +2484,9 @@ static int ov5640_restore_mode(struct ov5640_dev *sensor)
+@@ -2415,6 +2488,9 @@
  	/* first load the initial register values */
  	ov5640_load_regs(sensor, ov5640_init_setting,
  			 ARRAY_SIZE(ov5640_init_setting));
@@ -119,7 +117,7 @@ index 8566bc2..3fba6ae 100644
  
  	ret = ov5640_mod_reg(sensor, OV5640_REG_SYS_ROOT_DIVIDER, 0x3f,
  			     (ilog2(OV5640_SCLK2X_ROOT_DIV) << 2) |
-@@ -3873,6 +3944,15 @@ static int ov5640_probe(struct i2c_client *client)
+@@ -3869,6 +3945,15 @@
  
  	sensor->ae_target = 52;
  

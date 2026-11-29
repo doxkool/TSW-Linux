@@ -1,7 +1,7 @@
 # TSW-linux
 
 Builds a clean Linux microSD image for Crestron TSW-1060 and TSW-760 panels (Amlogic S812): Debian 12
-with the Linux 6.12 LTS kernel. The panel's eMMC is not touched: Crestron U-Boot on eMMC loads the kernel
+with the Linux 7.3 kernel. The panel's eMMC is not touched: Crestron U-Boot on eMMC loads the kernel
 and DTB from the card, so going back only takes inserting the original card.
 
 ## What the image contains
@@ -9,9 +9,9 @@ and DTB from the card, so going back only takes inserting the original card.
 | Part | How it works |
 |---|---|
 | System | Debian 12 armhf, systemd, OpenSSH, DHCP on `eth0` |
-| Kernel | 6.12.114 + the board description and 7 patches from `kernel/` |
+| Kernel | 7.3.6 + the board description and 7 patches from `kernel/` |
 | CPU | fixed at 1.536 GHz (`cpufreq.off=1`); the mainline 1.608 GHz PLL setting does not lock on the S812 |
-| Display | simpledrm on the U-Boot framebuffer, 1280×800 (TSW-1060) or 1024×600 (TSW-760), console on screen |
+| Display | simpledrm on the U-Boot framebuffer, 1280×800 (TSW-1060) or 1024×600 (TSW-760); the U-Boot logo stays until the GUI takes over, console on UART only |
 | Touch | FT5822, `edt-ft5x06` driver built into the kernel, multitouch |
 | Side buttons | `tsw-buttons`: they are keys of the same controller; provides a virtual touchscreen and keyboard |
 | Sound | AIU I2S → ZL38051 → 2× TFA9890 with the Jabil profile, system-wide PulseAudio |
@@ -134,9 +134,9 @@ Options (environment variables):
 | `JOBS=N` | parallel make jobs (default: `nproc`) |
 | `DTB_DEFAULT=bypass` | default to the DTB without the amplifier DSP mode (`tfa989x` driver, no profile) |
 | `KERNEL_ONLY=1` | only the kernel, DTBs and modules |
-| `KVER=6.12.114` | kernel version to download |
+| `KVER=7.3.6` | kernel version to download |
 | `KERNEL_URL=url` | kernel tarball (default: that version from `cdn.kernel.org`) |
-| `KERNEL_DIR=path` | a ready, clean 6.12.114 tree instead of downloading it |
+| `KERNEL_DIR=path` | a ready, clean 7.3.6 tree instead of downloading it |
 | `IMG_MIB=3600` | output image size in MiB (default fits a 4 GB card) |
 | `SUITE=bookworm` | Debian suite for debootstrap |
 | `MIRROR=url` | Debian mirror for debootstrap |
@@ -147,7 +147,7 @@ Options (environment variables):
 | `SND_VOLUME=60%` | volume at start |
 | `NEW_HOSTNAME=...` | hostname (default `tsw-1060` or `tsw-760`, the same on every panel) |
 
-Log in as `tsw` or `root` over SSH (address from DHCP), on the screen or through UART `ttyAML0` at 115200.
+Log in as `tsw` or `root` over SSH (address from DHCP) or through UART `ttyAML0` at 115200. There is no login prompt on the screen: keeping the framebuffer clear lets the boot logo stay visible until the kiosk starts.
 
 ## Layout
 
@@ -179,7 +179,7 @@ Log in as `tsw` or `root` over SSH (address from DHCP), on the screen or through
 - **Camera:** the OV5640 is on I2C_D (`i2c-3`, address 0x3c) and has no privacy shutter. The receiver
   registers sit on the VPU bus, which stays on from U-Boot because of `clk_ignore_unused pd_ignore_unused`.
   The camera driver, clocks and sensor tuning come from
-  [tsx-mainline/linux](https://github.com/tsx-mainline/linux), adapted to 6.12.
+  [tsx-mainline/linux](https://github.com/tsx-mainline/linux), ported to 7.x.
 - **Video decoder:** mainline `meson-vdec` supports only GX SoCs; patch 0007 adds the Meson8m2 platform.
   The microcode comes from the GPL headers of the vendor 3.10 kernel
   ([hardkernel/linux](https://github.com/hardkernel/linux/tree/odroidc-3.10.y/drivers/amlogic/amports/m8/ucode/h264),
