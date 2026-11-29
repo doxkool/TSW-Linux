@@ -483,11 +483,11 @@ install -m 755 "$VDEC/tsw-vdec-check" "$ROOT/usr/local/bin/tsw-vdec-check"
 cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf" 2>/dev/null || true
 
 mkdir -p "$ROOT/etc/X11/xorg.conf.d" "$ROOT/etc/sddm.conf.d"
-cat > "$ROOT/etc/X11/xorg.conf.d/10-tsw-fbdev.conf" <<'EOF'
+cat > "$ROOT/etc/X11/xorg.conf.d/10-tsw-modesetting.conf" <<'EOF'
 Section "Device"
-    Identifier "TSW framebuffer"
-    Driver "fbdev"
-    Option "fbdev" "/dev/fb0"
+    Identifier "TSW modesetting"
+    Driver "modesetting"
+    Option "Device" "/dev/dri/card0"
 EndSection
 EOF
 cat > "$ROOT/etc/sddm.conf.d/tsw.conf" <<EOF
@@ -495,6 +495,19 @@ cat > "$ROOT/etc/sddm.conf.d/tsw.conf" <<EOF
 User=$USER_NAME
 Session=plasma.desktop
 Relogin=true
+EOF
+
+cat > "$ROOT/etc/systemd/system/tsw-performance.service" <<'EOF'
+[Unit]
+Description=Set TSW CPU/GPU performance frequencies
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for p in /sys/devices/system/cpu/cpufreq/policy*; do [ -w "$$p/scaling_governor" ] && echo performance > "$$p/scaling_governor"; done; for d in /sys/class/devfreq/*gpu*; do [ -r "$$d/max_freq" ] || continue; read max < "$$d/max_freq"; [ -w "$$d/min_freq" ] && echo "$$max" > "$$d/min_freq"; done'
+
+[Install]
+WantedBy=multi-user.target
 EOF
 
 log "Packages and users (in chroot)"
@@ -512,7 +525,7 @@ systemctl set-default graphical.target
 systemctl --global disable pulseaudio.service pulseaudio.socket 2>/dev/null || true
 systemctl enable sddm.service
 systemctl enable serial-getty@ttyAML0.service tsw-firstboot.service tsw-bootok.service tsw-mac.service
-systemctl enable tsw-jtag-off.service tsw-sound.service tsw-backlight.service tsw-buttons.service
+systemctl enable tsw-jtag-off.service tsw-sound.service tsw-backlight.service tsw-buttons.service tsw-performance.service
 rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 apt-get clean
 EOF
