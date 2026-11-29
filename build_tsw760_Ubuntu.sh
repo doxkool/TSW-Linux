@@ -8,7 +8,7 @@
 # What it does (everything from scratch):
 #   1. kernel: v6.12.114 sources + TSW-760 board description + sound patch (hrtimer for the FIFO),
 #      configuration kernel/config-tsw760 -> uImage, DTBs (DSP and bypass), modules;
-#   2. Debian 12 root filesystem (systemd, OpenSSH, DHCP on eth0, ntpdate);
+#   2. Debian 12 root filesystem (systemd, OpenSSH, DHCP on eth0, ntpdate, KDE Plasma and Firefox ESR);
 #   3. sound: system-wide PulseAudio (the device never suspends, so the I2S clock never stops),
 #      JTAG off on the I2S lines, TFA9890 amplifiers in DSP mode with the Jabil profile;
 #      backlight (tsw-backlight), side buttons (tsw-buttons), microphone (snd-tsw-audin module),
@@ -179,7 +179,9 @@ BOOT_MAINLINE="mmcinfo;fatload mmc 0 $KADDR UIMAGE.TSW;fatload mmc 0 $DADDR TSW7
 PACKAGES="systemd,systemd-sysv,dbus,ifupdown,isc-dhcp-client,\
 openssh-server,sudo,iproute2,iputils-ping,procps,psmisc,nano,vim,less,kmod,netbase,ca-certificates,wget,\
 libubootenv-tool,ntpsec-ntpdate,i2c-tools,gpiod,evtest,e2fsprogs,dosfstools,python3,alsa-utils,flac,usbutils,v4l-utils"
-CHROOT_PACKAGES="udev pulseaudio pulseaudio-utils libasound2-plugins"
+CHROOT_PACKAGES="udev pulseaudio pulseaudio-utils libasound2-plugins \
+kde-plasma-desktop firefox-esr sddm kwin-x11 xserver-xorg libgl1-mesa-dri \
+libpam-systemd systemsettings plasma-pa fonts-noto-core"
 
 [ "$(id -u)" = 0 ] || die "root is required (sudo)"
 for f in "$KIN/meson8m2-crestron-tsw760.dts" "$KIN/meson8m2-crestron-tsw760-tfadsp.dts" "$KIN/config-tsw760"; do
@@ -506,6 +508,21 @@ install_text "$VDEC/tsw-vdec-check" "$ROOT/usr/local/bin/tsw-vdec-check" 755
 
 cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf" 2>/dev/null || true
 
+mkdir -p "$ROOT/etc/X11/xorg.conf.d" "$ROOT/etc/sddm.conf.d"
+cat > "$ROOT/etc/X11/xorg.conf.d/10-tsw-fbdev.conf" <<'EOF'
+Section "Device"
+    Identifier "TSW framebuffer"
+    Driver "fbdev"
+    Option "fbdev" "/dev/fb0"
+EndSection
+EOF
+cat > "$ROOT/etc/sddm.conf.d/tsw.conf" <<EOF
+[Autologin]
+User=$USER_NAME
+Session=plasma.desktop
+Relogin=true
+EOF
+
 log "Packages and users (in chroot)"
 cat > "$ROOT/tmp/setup.sh" <<EOF
 set -e
@@ -517,8 +534,9 @@ id -u $USER_NAME >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,video,input,
 usermod -aG audio,pulse-access root
 echo "root:$PASSWORD" | chpasswd
 echo "$USER_NAME:$PASSWORD" | chpasswd
-systemctl set-default multi-user.target
+systemctl set-default graphical.target
 systemctl --global disable pulseaudio.service pulseaudio.socket 2>/dev/null || true
+systemctl enable sddm.service
 systemctl enable serial-getty@ttyAML0.service tsw-firstboot.service tsw-bootok.service tsw-mac.service
 systemctl enable tsw-jtag-off.service tsw-sound.service tsw-backlight.service tsw-buttons.service
 rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub

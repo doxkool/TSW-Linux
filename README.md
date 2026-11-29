@@ -9,6 +9,7 @@ and DTB from the card, so going back only takes inserting the original card.
 | Part | How it works |
 |---|---|
 | System | Debian 12 armhf, systemd, OpenSSH, DHCP on `eth0` |
+| Desktop | KDE Plasma on X11 with SDDM autologin as `tsw`, Firefox ESR |
 | Kernel | 6.12.114 + the board description and 7 patches from `kernel/` |
 | CPU | fixed at 1.536 GHz (`cpufreq.off=1`); the mainline 1.608 GHz PLL setting does not lock on the S812 |
 | Display | simpledrm on the U-Boot framebuffer, 1280×800 (TSW-1060) or 1024×600 (TSW-760), console on screen |
@@ -22,7 +23,7 @@ and DTB from the card, so going back only takes inserting the original card.
 | Network | random MAC per card: created on the first boot, kept in `/etc/default/tsw-mac` |
 | USB | keyboards, mice and other USB devices work when connected (verified) |
 
-The image has no graphical environment. Programs draw directly to `/dev/dri/card0`.
+The image boots into KDE Plasma on the simpledrm framebuffer via SDDM. Programs can also draw directly to `/dev/dri/card0`.
 
 ## Getting the original card image
 
