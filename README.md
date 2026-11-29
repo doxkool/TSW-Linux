@@ -9,7 +9,7 @@ and DTB from the card, so going back only takes inserting the original card.
 | Part | How it works |
 |---|---|
 | System | Debian 12 armhf, systemd, OpenSSH, DHCP on `eth0` |
-| Desktop | KDE Plasma on X11 with SDDM autologin as `tsw`, Firefox ESR |
+| Desktop | Fullscreen kiosk on X11: SDDM autologin as `tsw`, matchbox window manager and Firefox ESR `--kiosk` |
 | Kernel | 6.12.114 + the board description and 7 patches from `kernel/` |
 | CPU | fixed at 1.536 GHz (`cpufreq.off=1`); the mainline 1.608 GHz PLL setting does not lock on the S812 |
 | Display | simpledrm on the U-Boot framebuffer, 1280×800 (TSW-1060) or 1024×600 (TSW-760), console on screen |
@@ -145,10 +145,11 @@ Options (environment variables):
 | `DEBIAN_KEYRING=file` | Debian keys: Ubuntu 22.04 has no bookworm key, use the file from the Debian 12 `debian-archive-keyring` package |
 | `USER_NAME=tsw` | regular user in the image |
 | `PASSWORD=...` | password of `root` and that user (default `tsw`, change it) |
+| `KIOSK_URL=url` | page shown in the fullscreen kiosk (default `http://192.168.20.130:8123`) |
 | `SND_VOLUME=60%` | volume at start |
 | `NEW_HOSTNAME=...` | hostname (default `tsw-1060` or `tsw-760`, the same on every panel) |
 
-Log in as `tsw` or `root` over SSH (address from DHCP), on the screen or through UART `ttyAML0` at 115200.
+Log in as `tsw` or `root` over SSH (address from DHCP) or through UART `ttyAML0` at 115200. The screen shows only the kiosk page.
 
 ## Layout
 
@@ -160,6 +161,7 @@ Log in as `tsw` or `root` over SSH (address from DHCP), on the screen or through
 | `buttons/` | `tsw-buttons` | `sh install.sh` |
 | `mic/` | `snd-tsw-audin` driver, `tsw-mic-check` | `make WORK=<build folder>`, then `sh install.sh` |
 | `net/` | `tsw-mac` | `sh install.sh` |
+| `kiosk/` | `tsw-kiosk`, Firefox profile prefs, SDDM autologin and X config | `KIOSK_URL=... sh install.sh` |
 | `camera/` | `tsw-cam-diag.py`: clocks, receiver and sensor registers during a capture | copy, run as root |
 | `vdec/` | `make-meson8-h264-fw.py` (decoder microcode), `tsw-vdec-check` | the build installs the microcode; copy the check, run as root |
 | `logo/` | `logo.bmp` (TSW-1060), `logo-tsw760.bmp` (TSW-760), `make-logo.py` to make one from a picture | `sh install.sh`, `sh install.sh tsw760`, `sh install.sh remove` = Crestron logo |

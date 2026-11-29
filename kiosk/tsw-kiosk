@@ -1,0 +1,14 @@
+#!/bin/sh
+# Fullscreen web kiosk: matchbox window manager + Firefox ESR.
+URL="@KIOSK_URL@"
+PROFILE="$HOME/.mozilla/firefox/kiosk"
+
+xset s off -dpms
+xsetroot -solid black
+matchbox-window-manager -use_titlebar no -use_cursor no &
+
+exec /usr/bin/firefox-esr \
+  -no-remote \
+  -profile "$PROFILE" \
+  --kiosk \
+  "$URL" >>/tmp/tsw-kiosk.log 2>&1

@@ -8,7 +8,7 @@
 # What it does (everything from scratch):
 #   1. kernel: v6.12.114 sources + TSW-760 board description + sound patch (hrtimer for the FIFO),
 #      configuration kernel/config-tsw760 -> uImage, DTBs (DSP and bypass), modules;
-#   2. Debian 12 root filesystem (systemd, OpenSSH, DHCP on eth0, ntpdate, KDE Plasma and Firefox ESR);
+#   2. Debian 12 root filesystem (systemd, OpenSSH, DHCP on eth0, ntpdate, matchbox and Firefox ESR kiosk);
 #   3. sound: system-wide PulseAudio (the device never suspends, so the I2S clock never stops),
 #      JTAG off on the I2S lines, TFA9890 amplifiers in DSP mode with the Jabil profile;
 #      backlight (tsw-backlight), side buttons (tsw-buttons), microphone (snd-tsw-audin module),
@@ -62,6 +62,8 @@ BTN="$HERE/buttons"                 # side buttons
 MIC="$HERE/mic"                     # microphone
 NET="$HERE/net"                     # MAC address
 VDEC="$HERE/vdec"                   # H.264 decoder microcode and check
+KIOSK="$HERE/kiosk"                 # fullscreen web kiosk
+KIOSK_URL="${KIOSK_URL:-http://192.168.20.130:8123}"
 VDEC_FW_SRC="${VDEC_FW_SRC:-}"
 BUILD_HOME="$HOME"
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && command -v getent >/dev/null 2>&1; then
@@ -180,8 +182,8 @@ PACKAGES="systemd,systemd-sysv,dbus,ifupdown,isc-dhcp-client,\
 openssh-server,sudo,iproute2,iputils-ping,procps,psmisc,nano,vim,less,kmod,netbase,ca-certificates,wget,\
 libubootenv-tool,ntpsec-ntpdate,i2c-tools,gpiod,evtest,e2fsprogs,dosfstools,python3,alsa-utils,flac,usbutils,v4l-utils"
 CHROOT_PACKAGES="udev pulseaudio pulseaudio-utils libasound2-plugins \
-kde-plasma-desktop firefox-esr sddm kwin-x11 xserver-xorg libgl1-mesa-dri \
-libpam-systemd systemsettings plasma-pa fonts-noto-core"
+firefox-esr matchbox-window-manager sddm xserver-xorg x11-xserver-utils libgl1-mesa-dri \
+libpam-systemd fonts-noto-core"
 
 [ "$(id -u)" = 0 ] || die "root is required (sudo)"
 for f in "$KIN/meson8m2-crestron-tsw760.dts" "$KIN/meson8m2-crestron-tsw760-tfadsp.dts" "$KIN/config-tsw760"; do
@@ -508,20 +510,11 @@ install_text "$VDEC/tsw-vdec-check" "$ROOT/usr/local/bin/tsw-vdec-check" 755
 
 cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf" 2>/dev/null || true
 
-mkdir -p "$ROOT/etc/X11/xorg.conf.d" "$ROOT/etc/sddm.conf.d"
-cat > "$ROOT/etc/X11/xorg.conf.d/10-tsw-modesetting.conf" <<'EOF'
-Section "Device"
-    Identifier "TSW modesetting"
-    Driver "modesetting"
-    Option "Device" "/dev/dri/card0"
-EndSection
-EOF
-cat > "$ROOT/etc/sddm.conf.d/tsw.conf" <<EOF
-[Autologin]
-User=$USER_NAME
-Session=plasma.desktop
-Relogin=true
-EOF
+install -D -m 644 "$KIOSK/10-tsw-modesetting.conf" "$ROOT/etc/X11/xorg.conf.d/10-tsw-modesetting.conf"
+install_text "$KIOSK/sddm.conf" "$ROOT/etc/sddm.conf.d/tsw.conf" 644 -e "s|@USER_NAME@|$USER_NAME|"
+install_text "$KIOSK/tsw-kiosk" "$ROOT/usr/local/bin/tsw-kiosk" 755 -e "s|@KIOSK_URL@|$KIOSK_URL|"
+install -D -m 644 "$KIOSK/kiosk.desktop" "$ROOT/usr/share/xsessions/kiosk.desktop"
+install -D -m 644 "$KIOSK/user.js" "$ROOT/home/$USER_NAME/.mozilla/firefox/kiosk/user.js"
 
 cat > "$ROOT/etc/systemd/system/tsw-performance.service" <<'EOF'
 [Unit]
@@ -544,6 +537,7 @@ apt-get update
 apt-get install -y --no-install-recommends $CHROOT_PACKAGES
 getent group input >/dev/null || groupadd -r input
 id -u $USER_NAME >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,video,input,audio,dialout,pulse-access $USER_NAME
+chown -R $USER_NAME:$USER_NAME /home/$USER_NAME/.mozilla
 usermod -aG audio,pulse-access root
 echo "root:$PASSWORD" | chpasswd
 echo "$USER_NAME:$PASSWORD" | chpasswd
@@ -683,6 +677,7 @@ cat <<EOF
   Kernel/DTB/modules separately: $ART  (to update without rebuilding the image)
   Original U-Boot environment: ${OUT_IMG%.img}_env_original.bin
   Login: $USER_NAME / $PASSWORD  (root / $PASSWORD): SSH (eth0, DHCP), screen (tty1), UART ttyAML0 115200
+  Kiosk: $KIOSK_URL (SDDM autologin, matchbox + Firefox ESR)
   MAC: random, created on the first boot; to set your own: MAC=... in /etc/default/tsw-mac, then reboot
 
   Default DTB: $DTB_DEFAULT (TSW760.DTB); the spare one is $ALT in FAT.
