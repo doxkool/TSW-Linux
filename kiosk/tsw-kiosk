@@ -5,6 +5,7 @@ PROFILE="$HOME/.mozilla/firefox/kiosk"
 
 xset s off -dpms
 xsetroot -solid black
+command -v unclutter >/dev/null 2>&1 && unclutter -idle 0.1 -root &
 matchbox-window-manager -use_titlebar no -use_cursor no &
 
 exec /usr/bin/firefox-esr \

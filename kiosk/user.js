@@ -6,3 +6,8 @@ user_pref("layers.acceleration.disabled", true);
 user_pref("gfx.webrender.software", true);
 user_pref("webgl.disabled", true);
 user_pref("media.hardware-video-decoding.enabled", false);
+user_pref("privacy.sanitize.sanitizeOnShutdown", false);
+user_pref("privacy.clearOnShutdown.cookies", false);
+user_pref("privacy.clearOnShutdown.offlineApps", false);
+user_pref("privacy.clearOnShutdown.siteSettings", false);
+user_pref("network.cookie.lifetimePolicy", 0);
